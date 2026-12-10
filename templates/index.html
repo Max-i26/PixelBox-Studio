@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelBox Studio — Clustered Pixel-Box Portal</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --bg-elev: #111114;
+    --border: rgba(255, 255, 255, 0.085);
+    --border-strong: rgba(255, 255, 255, 0.17);
+    --text: #f4f4f5;
+    --text-muted: #a1a1aa;
+    --text-dim: #71717a;
+    --accent: #6366f1;
+    --accent-soft: rgba(99, 102, 241, 0.18);
+    --radius-lg: 22px;
+    --radius-md: 14px;
+    --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    top: -220px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 920px;
+    height: 460px;
+    background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.12) 0%, rgba(16, 185, 129, 0.06) 45%, transparent 72%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    background: rgba(9, 9, 11, 0.8);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #818cf8 0%, #4f46e5 55%, #312e81 100%);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 18px rgba(99, 102, 241, 0.35);
+  }
+
+  .brand-pill {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .ghost-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 7px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  }
+  .ghost-btn:hover { background: rgba(255, 255, 255, 0.075); border-color: var(--border-strong); }
+  .ghost-btn:active { transform: scale(0.98); }
+
+  .shell {
+    position: relative;
+    z-index: 1;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 34px 20px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+
+  .hero {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+  }
+  .hero h1 {
+    font-size: clamp(24px, 3.4vw, 34px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    background: linear-gradient(180deg, #ffffff 12%, #a1a1aa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero p {
+    font-size: 14px;
+    color: var(--text-muted);
+    max-width: 580px;
+    line-height: 1.5;
+  }
+
+  /* ChatGPT / Antigravity Upload Composer */
+  .composer {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .composer.dragover {
+    border-color: rgba(99, 102, 241, 0.7);
+    box-shadow: 0 0 0 3px var(--accent-soft), 0 24px 64px rgba(0, 0, 0, 0.65);
+  }
+
+  .dropzone {
+    position: relative;
+    border: 1px dashed rgba(255, 255, 255, 0.13);
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.015);
+    padding: 24px 18px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+  }
+  .dropzone:hover { background: rgba(255, 255, 255, 0.032); border-color: rgba(255, 255, 255, 0.24); }
+  .dropzone input[type="file"] { display: none; }
+
+  .drop-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .drop-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    display: grid; place-items: center; color: var(--text); margin-bottom: 2px;
+  }
+  .drop-title { font-size: 14px; font-weight: 500; }
+  .drop-sub { font-size: 12px; color: var(--text-dim); }
+  .kbd {
+    font-family: var(--mono); font-size: 11px; padding: 1px 5px; border-radius: 5px;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--text-muted);
+  }
+
+  .file-chip-row { display: none; align-items: center; justify-content: space-between; gap: 14px; text-align: left; }
+  .file-chip-row.active { display: flex; }
+  .file-chip-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .file-thumb {
+    width: 56px; height: 56px; border-radius: 10px; object-fit: cover;
+    background: #000; border: 1px solid var(--border-strong); flex-shrink: 0;
+  }
+  .file-meta { min-width: 0; }
+  .file-name { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 440px; }
+  .file-info { font-size: 12px; color: var(--text-muted); font-family: var(--mono); margin-top: 3px; }
+  .chip-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  .composer-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-top: 14px;
+  }
+  .presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+  .pill {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .pill:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+  .pill.active { color: #fff; background: rgba(99, 102, 241, 0.22); border-color: rgba(129, 140, 248, 0.55); }
+
+  .composer-right { display: flex; align-items: center; gap: 8px; }
+
+  .primary-btn {
+    appearance: none; border: none; background: #ffffff; color: #09090b;
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 8px 18px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px;
+    transition: transform 0.12s ease, opacity 0.16s ease, box-shadow 0.16s ease;
+    box-shadow: 0 4px 18px rgba(255, 255, 255, 0.12);
+  }
+  .primary-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(255, 255, 255, 0.2); }
+  .primary-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Controls drawer */
+  .controls-drawer {
+    display: none;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 14px 18px;
+  }
+  .controls-drawer.open { display: grid; }
+  .ctrl { display: flex; flex-direction: column; gap: 6px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-muted); }
+  .ctrl-val { font-family: var(--mono); color: var(--text); }
+  input[type="range"] { width: 100%; accent-color: #818cf8; cursor: pointer; height: 4px; }
+  .btn-group { display: flex; gap: 5px; flex-wrap: wrap; }
+  .btn-group .pill { padding: 4px 9px; font-size: 11.5px; }
+
+  /* Progress */
+  .progress-card {
+    display: none; align-items: center; gap: 14px; padding: 15px 18px;
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-md);
+  }
+  .progress-card.active { display: flex; }
+  .spinner {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.14); border-top-color: #818cf8;
+    animation: spin 0.72s linear infinite; flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .progress-text { font-size: 13.5px; font-weight: 500; }
+  .progress-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Result Stage */
+  .result-stage { display: none; flex-direction: column; gap: 16px; animation: fadeUp 0.3s ease; }
+  .result-stage.active { display: flex; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .stage-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  }
+
+  .stage-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.015);
+  }
+
+  .tabs {
+    display: inline-flex; background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border); border-radius: 999px; padding: 3px; gap: 2px;
+  }
+  .tab {
+    appearance: none; border: none; background: transparent; color: var(--text-muted);
+    font-family: inherit; font-size: 12px; font-weight: 500;
+    padding: 6px 13px; border-radius: 999px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+  .stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  .dl-html-btn {
+    text-decoration: none;
+    background: linear-gradient(135deg, #ffffff 0%, #e4e4e7 100%);
+    color: #09090b; font-size: 12.5px; font-weight: 600;
+    padding: 7px 14px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .dl-html-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(255, 255, 255, 0.18); }
+
+  .dl-sub-btn {
+    text-decoration: none; border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.04); color: var(--text);
+    font-size: 12.5px; font-weight: 500; padding: 7px 12px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s ease;
+  }
+  .dl-sub-btn:hover { background: rgba(255, 255, 255, 0.09); }
+
+  .viewport {
+    position: relative; width: 100%; height: min(72vh, 680px); min-height: 460px;
+    background: #09090b; overflow: hidden;
+  }
+  .view-pane { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #09090b; }
+  .view-pane.active { display: flex; }
+
+  #interactiveFrame { width: 100%; height: 100%; border: none; display: block; background: #09090b; }
+  #pngPreview { max-width: 100%; max-height: 100%; object-fit: contain; display: block; padding: 14px; }
+
+  /* Split Compare */
+  .split-wrap { position: relative; width: 100%; height: 100%; user-select: none; cursor: ew-resize; overflow: hidden; background: #09090b; }
+  .split-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; padding: 14px; }
+  .split-overlay { position: absolute; inset: 0; overflow: hidden; clip-path: inset(0 50% 0 0); }
+  .split-handle { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 12px rgba(0,0,0,.9); pointer-events: none; }
+  .split-knob {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #09090b;
+    display: grid; place-items: center; font-size: 13px; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.6);
+  }
+  .split-tag {
+    position: absolute; top: 14px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; padding: 4px 10px; border-radius: 999px;
+    background: rgba(9, 9, 11, 0.78); border: 1px solid rgba(255,255,255,0.14); color: #fff; pointer-events: none;
+  }
+  .split-tag.left { left: 14px; }
+  .split-tag.right { right: 14px; }
+
+  /* Telemetry */
+  .telemetry { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .stat-tile { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; }
+  .stat-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-value { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--text); margin-top: 4px; }
+
+  /* Color Cluster Palette Card */
+  .clusters-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .clusters-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 7px; }
+  .swatch {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 10px 4px 5px; border-radius: 999px;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.025);
+    cursor: pointer; font-family: var(--mono); font-size: 11px; color: var(--text-muted);
+    transition: border-color 0.14s ease, color 0.14s ease;
+  }
+  .swatch:hover { border-color: var(--border-strong); color: var(--text); }
+  .swatch-dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.25); }
+
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #18181b; border: 1px solid var(--border-strong); color: #fff;
+    font-size: 12.5px; padding: 9px 16px; border-radius: 999px; opacity: 0;
+    pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 100; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 640px) {
+    .shell { padding: 20px 14px 60px; }
+    .topbar { padding: 12px 14px; }
+    .brand-pill { display: none; }
+    .viewport { height: 60vh; min-height: 380px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+          <rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+      </div>
+      <span>PixelBox Studio</span>
+      <span class="brand-pill">Python K-Means Color Clusters</span>
+    </div>
+    <div>
+      <button class="ghost-btn" id="trySampleBtn" type="button">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        Try Sample
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <h1>Clustered Pixel-Box Image Converter</h1>
+      <p>Upload any normal photo. Python divides the full image into color pixel boxes and groups them into crisp CIELAB color clusters — ready to inspect and download as standalone HTML, PNG, or SVG.</p>
+    </section>
+
+    <!-- Upload Composer Dock -->
+    <section class="composer" id="composer">
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" accept="image/*">
+
+        <div class="drop-empty" id="dropEmpty">
+          <div class="drop-icon">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="drop-title">Drop any photo here, click to browse, or press <span class="kbd">Ctrl+V</span></div>
+          <div class="drop-sub">Works cleanly on portraits, landscapes, logos, anime, or any normal image</div>
+        </div>
+
+        <div class="file-chip-row" id="fileChipRow">
+          <div class="file-chip-left">
+            <img class="file-thumb" id="fileThumb" alt="Uploaded preview">
+            <div class="file-meta">
+              <div class="file-name" id="fileName">photo.png</div>
+              <div class="file-info" id="fileInfo">Ready for pixel clustering</div>
+            </div>
+          </div>
+          <div class="chip-actions">
+            <button type="button" class="ghost-btn" id="changeFileBtn">Replace</button>
+            <button type="button" class="ghost-btn" id="clearFileBtn" title="Remove">&times;</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-bar">
+        <div class="presets" id="presetBar">
+          <button type="button" class="pill active" data-preset="crisp">Crisp Pixel Boxes</button>
+          <button type="button" class="pill" data-preset="hd">HD Mosaic</button>
+          <button type="button" class="pill" data-preset="bold">Bold Color Clusters</button>
+          <button type="button" class="pill" data-preset="blocks">3D Pixel Blocks</button>
+        </div>
+
+        <div class="composer-right">
+          <button type="button" class="ghost-btn" id="toggleControlsBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+              <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+              <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+            </svg>
+            Controls
+          </button>
+          <button type="button" class="primary-btn" id="generateBtn" disabled>
+            <span>Convert to Pixel Boxes</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fine-Tune Controls Drawer -->
+      <div class="controls-drawer" id="controlsDrawer">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Grid Width (Boxes)</span><span class="ctrl-val" id="vCols">110</span></div>
+          <input type="range" id="rCols" min="32" max="200" step="4" value="110">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Color Clusters (K)</span><span class="ctrl-val" id="vClusters">24</span></div>
+          <input type="range" id="rClusters" min="6" max="64" step="2" value="24">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Box Spacing</span><span class="ctrl-val" id="vGap">8%</span></div>
+          <input type="range" id="rGap" min="0" max="24" step="2" value="8">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Color Richness</span><span class="ctrl-val" id="vSat">1.08&times;</span></div>
+          <input type="range" id="rSat" min="0.80" max="1.40" step="0.04" value="1.08">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Box Style</span><span class="ctrl-val" id="vStyle">Crisp</span></div>
+          <div class="btn-group" id="styleModes">
+            <button type="button" class="pill active" data-style="crisp">Crisp</button>
+            <button type="button" class="pill" data-style="merged">Merged</button>
+            <button type="button" class="pill" data-style="rounded">Rounded</button>
+            <button type="button" class="pill" data-style="blocks">3D</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Cluster Grouping</span><span class="ctrl-val" id="vSmooth">Clean</span></div>
+          <div class="btn-group" id="smoothModes">
+            <button type="button" class="pill" data-smooth="0">Raw</button>
+            <button type="button" class="pill active" data-smooth="1">Clean</button>
+            <button type="button" class="pill" data-smooth="2">Bold</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Progress -->
+    <section class="progress-card" id="progressCard">
+      <div class="spinner"></div>
+      <div>
+        <div class="progress-text">Dividing image into pixel boxes &amp; clustering colors...</div>
+        <div class="progress-sub">Running CIELAB K-Means clustering and generating interactive HTML, PNG &amp; SVG</div>
+      </div>
+    </section>
+
+    <!-- Result Stage Below Uploader -->
+    <section class="result-stage" id="resultStage">
+      <div class="stage-card">
+        <div class="stage-header">
+          <div class="tabs" id="viewTabs">
+            <button type="button" class="tab active" data-view="interactive">Interactive Clusters</button>
+            <button type="button" class="tab" data-view="png">Crisp PNG</button>
+            <button type="button" class="tab" data-view="split">Before / After</button>
+          </div>
+
+          <div class="stage-actions">
+            <a class="dl-html-btn" id="downloadHtmlBtn" href="#" download>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download HTML
+            </a>
+            <a class="dl-sub-btn" id="downloadPngBtn" href="#" download>PNG</a>
+            <a class="dl-sub-btn" id="downloadSvgBtn" href="#" download>SVG</a>
+            <button type="button" class="ghost-btn" id="fullscreenBtn" title="Fullscreen">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+                <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="viewport" id="viewport">
+          <div class="view-pane active" data-pane="interactive">
+            <iframe id="interactiveFrame" title="Interactive Clustered Pixel-Box Art"></iframe>
+          </div>
+
+          <div class="view-pane" data-pane="png">
+            <img id="pngPreview" alt="Clustered pixel box PNG">
+          </div>
+
+          <div class="view-pane" data-pane="split">
+            <div class="split-wrap" id="splitWrap">
+              <img class="split-img" id="splitAfter" alt="Clustered pixel boxes">
+              <div class="split-overlay" id="splitOverlay">
+                <img class="split-img" id="splitBefore" alt="Original uploaded image">
+              </div>
+              <div class="split-handle" id="splitHandle">
+                <div class="split-knob">&harr;</div>
+              </div>
+              <span class="split-tag left">Original</span>
+              <span class="split-tag right">Pixel Clusters</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Telemetry -->
+      <div class="telemetry">
+        <div class="stat-tile"><div class="stat-label">Box Grid</div><div class="stat-value" id="stGrid">-</div></div>
+        <div class="stat-tile"><div class="stat-label">Total Boxes</div><div class="stat-value" id="stBoxes">-</div></div>
+        <div class="stat-tile"><div class="stat-label">Color Clusters</div><div class="stat-value" id="stClusters">-</div></div>
+        <div class="stat-tile"><div class="stat-label">Cluster Groups</div><div class="stat-value" id="stIslands">-</div></div>
+        <div class="stat-tile"><div class="stat-label">HTML Size</div><div class="stat-value" id="stHtml">-</div></div>
+        <div class="stat-tile"><div class="stat-label">Time</div><div class="stat-value" id="stTime">-</div></div>
+      </div>
+
+      <!-- Cluster Swatches -->
+      <div class="clusters-card">
+        <div class="clusters-head">
+          <span>Extracted Color Clusters <span style="color:var(--text-dim)">(sorted by box count &middot; click any swatch to copy hex)</span></span>
+          <span id="clusterSummary" style="font-family:var(--mono)"></span>
+        </div>
+        <div class="swatches" id="clusterSwatches"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const PRESETS = {
+  crisp:  { cols: 110, clusters: 24, gap: 8,  sat: 1.08, style: "crisp",  smooth: 1, outline: false },
+  hd:     { cols: 164, clusters: 36, gap: 6,  sat: 1.06, style: "crisp",  smooth: 0, outline: false },
+  bold:   { cols: 84,  clusters: 14, gap: 0,  sat: 1.14, style: "merged", smooth: 2, outline: false },
+  blocks: { cols: 96,  clusters: 24, gap: 10, sat: 1.10, style: "blocks", smooth: 1, outline: false },
+};
+
+let selectedFile = null;
+let originalObjectUrl = null;
+let usingSample = false;
+let activeStyle = "crisp";
+let activeSmooth = 1;
+let showOutline = false;
+
+const $ = id => document.getElementById(id);
+
+const composer = $("composer");
+const dropzone = $("dropzone");
+const fileInput = $("fileInput");
+const dropEmpty = $("dropEmpty");
+const fileChipRow = $("fileChipRow");
+const fileThumb = $("fileThumb");
+const fileName = $("fileName");
+const fileInfo = $("fileInfo");
+const generateBtn = $("generateBtn");
+const controlsDrawer = $("controlsDrawer");
+const progressCard = $("progressCard");
+const resultStage = $("resultStage");
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+function fmt(n) { return Number(n).toLocaleString(); }
+
+function syncLabels() {
+  $("vCols").textContent = $("rCols").value;
+  $("vClusters").textContent = $("rClusters").value;
+  $("vGap").textContent = $("rGap").value + "%";
+  $("vSat").textContent = Number($("rSat").value).toFixed(2) + "×";
+}
+["rCols", "rClusters", "rGap", "rSat"].forEach(id => $(id).addEventListener("input", syncLabels));
+syncLabels();
+
+function setStyle(s) {
+  activeStyle = s;
+  document.querySelectorAll("#styleModes .pill").forEach(b => b.classList.toggle("active", b.dataset.style === s));
+  const map = { crisp: "Crisp", merged: "Merged", rounded: "Rounded", blocks: "3D" };
+  $("vStyle").textContent = map[s] || s;
+}
+function setSmooth(v) {
+  activeSmooth = Number(v);
+  document.querySelectorAll("#smoothModes .pill").forEach(b => b.classList.toggle("active", Number(b.dataset.smooth) === activeSmooth));
+  const map = { 0: "Raw", 1: "Clean", 2: "Bold" };
+  $("vSmooth").textContent = map[activeSmooth] || "Clean";
+}
+
+$("styleModes").addEventListener("click", e => {
+  const b = e.target.closest("[data-style]");
+  if (b) setStyle(b.dataset.style);
+});
+$("smoothModes").addEventListener("click", e => {
+  const b = e.target.closest("[data-smooth]");
+  if (b) setSmooth(b.dataset.smooth);
+});
+
+$("presetBar").addEventListener("click", e => {
+  const btn = e.target.closest("[data-preset]");
+  if (!btn) return;
+  const p = PRESETS[btn.dataset.preset];
+  if (!p) return;
+  document.querySelectorAll("#presetBar .pill").forEach(b => b.classList.toggle("active", b === btn));
+  $("rCols").value = p.cols;
+  $("rClusters").value = p.clusters;
+  $("rGap").value = p.gap;
+  $("rSat").value = p.sat;
+  showOutline = p.outline;
+  setStyle(p.style);
+  setSmooth(p.smooth);
+  syncLabels();
+  toast(`Preset: ${btn.textContent}`);
+});
+
+$("toggleControlsBtn").addEventListener("click", () => controlsDrawer.classList.toggle("open"));
+
+function setFile(file) {
+  if (!file || !file.type.startsWith("image/")) {
+    toast("Please choose a valid image file.");
+    return;
+  }
+  selectedFile = file;
+  usingSample = false;
+  if (originalObjectUrl) URL.revokeObjectURL(originalObjectUrl);
+  originalObjectUrl = URL.createObjectURL(file);
+
+  fileThumb.src = originalObjectUrl;
+  fileName.textContent = file.name;
+  const kb = (file.size / 1024).toFixed(1);
+  const img = new Image();
+  img.onload = () => { fileInfo.textContent = `${img.naturalWidth} × ${img.naturalHeight} px · ${kb} KB`; };
+  img.src = originalObjectUrl;
+
+  dropEmpty.style.display = "none";
+  fileChipRow.classList.add("active");
+  generateBtn.disabled = false;
+}
+
+function clearFile() {
+  selectedFile = null;
+  usingSample = false;
+  fileInput.value = "";
+  if (originalObjectUrl) { URL.revokeObjectURL(originalObjectUrl); originalObjectUrl = null; }
+  dropEmpty.style.display = "flex";
+  fileChipRow.classList.remove("active");
+  generateBtn.disabled = true;
+}
+
+dropzone.addEventListener("click", e => { if (!e.target.closest("#clearFileBtn")) fileInput.click(); });
+$("changeFileBtn").addEventListener("click", e => { e.stopPropagation(); fileInput.click(); });
+$("clearFileBtn").addEventListener("click", e => { e.stopPropagation(); clearFile(); });
+fileInput.addEventListener("change", () => { if (fileInput.files?.[0]) setFile(fileInput.files[0]); });
+
+["dragenter", "dragover"].forEach(ev => composer.addEventListener(ev, e => { e.preventDefault(); composer.classList.add("dragover"); }));
+["dragleave", "drop"].forEach(ev => composer.addEventListener(ev, e => { e.preventDefault(); composer.classList.remove("dragover"); }));
+composer.addEventListener("drop", e => { const f = e.dataTransfer?.files?.[0]; if (f) setFile(f); });
+
+window.addEventListener("paste", e => {
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith("image/")) {
+      const f = item.getAsFile();
+      if (f) { setFile(f); toast("Image pasted from clipboard"); break; }
+    }
+  }
+});
+
+function buildFormData() {
+  const fd = new FormData();
+  fd.append("grid_cols", $("rCols").value);
+  fd.append("num_clusters", $("rClusters").value);
+  fd.append("box_style", activeStyle);
+  fd.append("gap_ratio", String(Number($("rGap").value) / 100));
+  fd.append("smooth_clusters", String(activeSmooth));
+  fd.append("contrast", "1.04");
+  fd.append("saturation", $("rSat").value);
+  fd.append("show_outline", showOutline ? "true" : "false");
+  return fd;
+}
+
+async function runGeneration(endpoint, fd, origUrl) {
+  generateBtn.disabled = true;
+  $("trySampleBtn").disabled = true;
+  progressCard.classList.add("active");
+
+  try {
+    const res = await fetch(endpoint, { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Conversion failed");
+
+    const ts = "?t=" + Date.now();
+    $("interactiveFrame").src = data.preview_html_url + ts;
+    $("pngPreview").src = data.png_url + ts;
+    $("splitAfter").src = data.png_url + ts;
+    $("splitBefore").src = origUrl;
+
+    $("downloadHtmlBtn").href = data.download_html_url;
+    $("downloadHtmlBtn").setAttribute("download", `${data.stem}-pixel-clusters.html`);
+    $("downloadPngBtn").href = data.download_png_url;
+    $("downloadPngBtn").setAttribute("download", `${data.stem}-pixel-clusters.png`);
+    $("downloadSvgBtn").href = data.download_svg_url;
+    $("downloadSvgBtn").setAttribute("download", `${data.stem}-pixel-clusters.svg`);
+
+    const s = data.stats;
+    $("stGrid").textContent = `${s.grid_cols}×${s.grid_rows}`;
+    $("stBoxes").textContent = fmt(s.total_boxes);
+    $("stClusters").textContent = String(s.num_clusters);
+    $("stIslands").textContent = fmt(s.cluster_islands);
+    $("stHtml").textContent = `${s.html_size_kb} KB`;
+    $("stTime").textContent = `${s.elapsed_ms} ms`;
+    $("clusterSummary").textContent = `${s.num_clusters} color clusters · ${fmt(s.total_boxes)} boxes`;
+
+    const sw = $("clusterSwatches");
+    sw.innerHTML = "";
+    (s.clusters || []).forEach(c => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "swatch";
+      btn.innerHTML = `<span class="swatch-dot" style="background:${c.hex}"></span><span>#${c.id} ${c.hex} · ${fmt(c.boxes)} (${c.percent}%)</span>`;
+      btn.onclick = () => { navigator.clipboard?.writeText(c.hex); toast(`Copied ${c.hex}`); };
+      sw.appendChild(btn);
+    });
+
+    resultStage.classList.add("active");
+    resultStage.scrollIntoView({ behavior: "smooth", block: "start" });
+    toast("Clustered pixel-box art ready!");
+  } catch (err) {
+    toast("Error: " + err.message);
+  } finally {
+    progressCard.classList.remove("active");
+    generateBtn.disabled = !selectedFile && !usingSample;
+    $("trySampleBtn").disabled = false;
+  }
+}
+
+generateBtn.addEventListener("click", () => {
+  if (usingSample && !selectedFile) {
+    runGeneration("/api/sample", buildFormData(), "/api/sample/original");
+    return;
+  }
+  if (!selectedFile) return;
+  const fd = buildFormData();
+  fd.append("image", selectedFile);
+  runGeneration("/api/generate", fd, originalObjectUrl);
+});
+
+$("trySampleBtn").addEventListener("click", () => {
+  usingSample = true;
+  selectedFile = null;
+  fileThumb.src = "/api/sample/original";
+  fileName.textContent = "preview.png (Sample)";
+  fileInfo.textContent = "978 × 957 px · Built-in sample";
+  dropEmpty.style.display = "none";
+  fileChipRow.classList.add("active");
+  generateBtn.disabled = false;
+  runGeneration("/api/sample", buildFormData(), "/api/sample/original");
+});
+
+$("viewTabs").addEventListener("click", e => {
+  const tab = e.target.closest("[data-view]");
+  if (!tab) return;
+  const v = tab.dataset.view;
+  document.querySelectorAll("#viewTabs .tab").forEach(t => t.classList.toggle("active", t === tab));
+  document.querySelectorAll(".view-pane").forEach(p => p.classList.toggle("active", p.dataset.pane === v));
+});
+
+$("fullscreenBtn").addEventListener("click", () => {
+  const vp = $("viewport");
+  if (!document.fullscreenElement) vp.requestFullscreen?.();
+  else document.exitFullscreen?.();
+});
+
+(function initSplit() {
+  const wrap = $("splitWrap");
+  const overlay = $("splitOverlay");
+  const handle = $("splitHandle");
+  let dragging = false;
+  function setPct(clientX) {
+    const rect = wrap.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+    overlay.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    handle.style.left = pct + "%";
+  }
+  wrap.addEventListener("pointerdown", e => { dragging = true; wrap.setPointerCapture(e.pointerId); setPct(e.clientX); });
+  wrap.addEventListener("pointermove", e => { if (dragging) setPct(e.clientX); });
+  wrap.addEventListener("pointerup", () => { dragging = false; });
+})();
+</script>
+</body>
+</html>
